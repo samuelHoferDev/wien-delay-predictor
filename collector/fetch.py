@@ -5,9 +5,9 @@ import requests
 URL = "https://www.wienerlinien.at/ogd_realtime/monitor"
 
 
-def fetch_departures(stop_id):
-    """Return the upcoming departures at one stop, each as a dict."""
-    response = requests.get(URL, params={"stopId": stop_id}, timeout=10)
+def fetch_departures(stop_ids):
+    """Return the upcoming departures at one or more stops, each as a dict."""
+    response = requests.get(URL, params={"stopId": stop_ids}, timeout=10)
     response.raise_for_status()
     data = response.json()
 
@@ -15,7 +15,9 @@ def fetch_departures(stop_id):
     departures = []
 
     for monitor in data["data"]["monitors"]:
-        stop_name = monitor["locationStop"]["properties"]["title"]
+        props = monitor["locationStop"]["properties"]
+        stop_id = props["attributes"]["rbl"]
+        stop_name = props["title"]
 
         for line in monitor["lines"]:
             for departure in line["departures"]["departure"]:
@@ -38,5 +40,5 @@ def fetch_departures(stop_id):
 
 
 if __name__ == "__main__":
-    for d in fetch_departures(252):
+    for d in fetch_departures([252]):
         print(f"{d['line']:>4} → {d['towards']:<28} geplant {d['planned'][11:16]}  real {(d['real'] or '–')[11:19]}")
